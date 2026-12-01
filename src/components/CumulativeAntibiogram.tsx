@@ -43,7 +43,7 @@ function buildReport(year:string, rows:SheetRecord[], reportType:'all'|'urine'|'
   for(const r of usableRows){
     const patient=cell(r,'Patient_ID'), sample=cell(r,'Sample_ID'), species=cell(r,'Bacterial_Species');
     if(!patient||!sample||!species)continue;
-    const facility=regional?cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ'):'';
+    const facility=regional?facilityKey(cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ')):'';
     const key=facility+'|'+patient+'|'+species;
     groups.set(key,[...(groups.get(key)||[]),r]);
   }
@@ -96,8 +96,9 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
     const id=cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ');
     return /тернопіль|ternopil/.test(region)||(facilityKey(id)!==''&&facilityIds.has(facilityKey(id)));
   }),[rows,facilityIds]);
-  const selectedFacility=facilities.find(f=>f.edrpou===edrpou);
-  const scopeRows=useMemo(()=>edrpou?rows.filter(r=>cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ')===edrpou):regionalRows,[rows,edrpou,regionalRows]);
+  const selectedFacility=facilities.find(f=>facilityKey(f.edrpou)===facilityKey(edrpou));
+  const scopeRows=useMemo(()=>edrpou?rows.filter(r=>facilityKey(cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ'))===facilityKey(edrpou)):regionalRows,[rows,edrpou,regionalRows]);
+  const regionalMissingFacilityIdCount=useMemo(()=>rows.filter(r=>/тернопіль|ternopil/.test(cell(r,'Region_Oblast').toLocaleLowerCase('uk'))&&!facilityKey(cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ'))).length,[rows]);
   const years=useMemo(()=>unique(scopeRows.map(r=>{const d=dateValue(cell(r,'Sampling_Date'));return d?String(d.getFullYear()):'';})).sort((a,b)=>b.localeCompare(a)),[scopeRows]);
   const invalidDateCount=scopeRows.filter(r=>!dateValue(cell(r,'Sampling_Date'))).length;
   const datedRows=useMemo(()=>scopeRows.filter(r=>{const d=dateValue(cell(r,'Sampling_Date'));return d&&(year==='all'||String(d.getFullYear())===year);}),[scopeRows,year]);
@@ -109,6 +110,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const reports=useMemo(()=>annualGroups.map(([y,items])=>buildReport(y,items,reportType,!edrpou)),[annualGroups,reportType,edrpou]);
   const blockers=unique(reports.flatMap(r=>r.blockers));
   if(!edrpou&&regionalRows.length===0)blockers.push('Не знайдено записів AST, які вдалося ідентифікувати як дані закладів Тернопільської області. Перевірте Hospital_ID у AST_Data та ЄДРПОУ в Facilities, а також Region_Oblast.');
+  if(!edrpou&&regionalMissingFacilityIdCount)blockers.push('У '+regionalMissingFacilityIdCount+' записах Тернопільської області відсутній Hospital_ID; їх не включено до регіонального звіту, оскільки неможливо коректно розмежувати пацієнтів між закладами.');
   if(scopeRows.length&&invalidDateCount)blockers.push('У '+invalidDateCount+' рядках немає коректної Sampling_Date; ці записи не можна віднести до року.');
   const totalIsolates=reports.reduce((n,r)=>n+r.selectedIsolates.length,0);
   const totalSpecies=unique(reports.flatMap(r=>r.species)).length;
@@ -129,7 +131,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
     }
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(detailRows),'Деталізація');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
-      ['Режим',edrpou?'Окремий заклад':'Загальнообласний звіт'],['Заклад',selectedFacility?.name||'Усі заклади Тернопільської області'],['ЄДРПОУ',edrpou||'—'],['Період',year==='all'?'Увесь доступний період (окремо за роками)':year],['Тип зразків',reportType],['Метод','Перший ізолят виду на пацієнта в межах року; для загальнообласного звіту дедуплікація в межах закладу'],['Стандарти інтерпретації',unique(reports.flatMap(r=>r.standards)).join('; ')],['Рядки з некоректною датою',invalidDateCount],['Статус',canValidate?'Розрахунок пройшов автоматичні перевірки; потрібна лабораторна валідація':'Попередній розрахунок; є обмеження'],...blockers.map(v=>['Обмеження',v])
+      ['Режим',edrpou?'Окремий заклад':'Загальнообласний звіт'],['Заклад',selectedFacility?.name||'Усі заклади Тернопільської області'],['ЄДРПОУ',edrpou||'—'],['Період',year==='all'?'Увесь доступний період (окремо за роками)':year],['Тип зразків',reportType],['Метод','Перший ізолят виду на пацієнта в межах року; для загальнообласного звіту дедуплікація в межах закладу'],['Стандарти інтерпретації',unique(reports.flatMap(r=>r.standards)).join('; ')],['Рядки з некоректною датою',invalidDateCount],['Рядки області без Hospital_ID',regionalMissingFacilityIdCount],['Статус',canValidate?'Розрахунок пройшов автоматичні перевірки; потрібна лабораторна валідація':'Попередній розрахунок; є обмеження'],...blockers.map(v=>['Обмеження',v])
     ]),'Метадані');
     XLSX.writeFile(wb,'Cumulative_antibiogram_'+(edrpou||'Ternopil_oblast')+'_'+(year==='all'?'all-years':year)+'.xlsx');
   };
