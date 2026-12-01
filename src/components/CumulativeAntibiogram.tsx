@@ -18,7 +18,8 @@ const cell=(r:SheetRecord,...keys:string[])=>{
   return '';
 };
 const dateValue=(v:string)=>{const raw=String(v||'').trim();const uk=raw.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);const d=uk?new Date(Number(uk[3]),Number(uk[2])-1,Number(uk[1])):new Date(raw);return Number.isNaN(d.getTime())?null:d;};
-const unique=(values:string[])=>Array.from(new Set(values.filter(Boolean)));\nconst facilityKey=(value:string)=>String(value??'').replace(/\\D/g,'');
+const unique=(values:string[])=>Array.from(new Set(values.filter(Boolean)));
+const facilityKey=(value:string)=>String(value??'').replace(/\D/g,'');
 
 function buildReport(year:string, rows:SheetRecord[], reportType:'all'|'urine'|'blood', regional:boolean):Report{
   const blockers:string[]=[];
