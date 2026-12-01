@@ -89,3 +89,5 @@
 .cum-foot{margin:0;color:#82939d;font-size:9px;line-height:1.6}
 @media(max-width:850px){.cum-filters{grid-template-columns:1fr 1fr}.cum-filters label:first-child{grid-column:1/-1}.cum-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.cum-filters{grid-template-columns:1fr}.cum-filters label:first-child{grid-column:auto}.cum-summary{gap:7px}.cum-summary>div{padding:10px}.cum-summary b{font-size:18px}}
+
+.cum-table .cum-low-n{background:#fff6e4;color:#956f22;font-weight:700}
