@@ -40,7 +40,7 @@ Optional provenance fields: Assembly_Accession, BioSample_ID, SRA_Accession, Ana
 - Cumulative antibiograms use the first isolate of each organism per patient in the reporting period; retain all antimicrobial-agent results belonging to that selected isolate.
 - Include only human-source diagnostic specimens; screening and environmental specimens are excluded.
 - Report %S using category S only; retain category I separately and never merge it into S.
-- Flag organism groups with fewer than 30 isolates.
+- For each organism–antimicrobial pair, retain the tested-isolate denominator; do not infer missing AST results.\n- Do not display %S as a stable estimate when fewer than 30 isolates were tested for that organism–antimicrobial pair.
 - Do not calculate resistance percentages until the denominator, organism/drug pair, deduplication rule, and time window are explicitly approved.
 - Preserve the interpretation standard/version for every AST result.
 - EUCAST I remains distinct from S and R.
