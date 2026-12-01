@@ -26,6 +26,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const years=useMemo(()=>unique(rows.map(r=>cell(r,'Sampling_Date')).map(v=>{const d=dateValue(v);return d?String(d.getFullYear()):'';})).sort((a,b)=>b.localeCompare(a)),[rows]);
   const selectedFacility=facilities.find(f=>f.edrpou===edrpou);
   const facilityRows=useMemo(()=>rows.filter(r=>cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ')===edrpou),[rows,edrpou]);
+  const invalidDateCount=facilityRows.filter(r=>!dateValue(cell(r,'Sampling_Date'))).length;
   const datedRows=useMemo(()=>facilityRows.filter(r=>{const d=dateValue(cell(r,'Sampling_Date'));return d&&String(d.getFullYear())===year;}),[facilityRows,year]);
   const hasPatient=datedRows.length>0&&datedRows.every(r=>cell(r,'Patient_ID'));
   const hasIsolate=datedRows.length>0&&datedRows.every(r=>cell(r,'Isolate_ID'));
@@ -42,14 +43,14 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const validIndication=hasIndication&&unknownIndicationCount===0;
   const standardVersions=unique(datedRows.map(r=>cell(r,'Interpretation_Standard')));
   const singleStandard=standardVersions.length===1;
-  const filteredRows=useMemo(()=>datedRows.filter(r=>{
+  const filteredRows=useMemo(()=>{if(!singleStandard)return [];return datedRows.filter(r=>{
     if(!isHumanSource(cell(r,'Sample_Source'))||isNonHumanSource(cell(r,'Sample_Source')))return false;
     if(!isDiagnostic(cell(r,'Sample_Indication'))||isScreening(cell(r,'Sample_Indication')))return false;
     const matrix=norm(cell(r,'Sample_Matrix_Type'));
     if(reportType==='urine'&&!/(urine|сеча)/.test(matrix))return false;
     if(reportType==='blood'&&!/(blood|кров)/.test(matrix))return false;
     return true;
-  }),[datedRows,reportType]);
+  });},[datedRows,reportType,singleStandard]);
   const {selectedIsolates,ambiguousFirstIsolates}=useMemo(()=>{
     const groups=new Map<string,SheetRecord[]>();
     for(const r of filteredRows){
@@ -107,6 +108,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const blockers:string[]=[];
   if(!edrpou)blockers.push('Оберіть заклад за кодом ЄДРПОУ.');
   if(edrpou&&facilityRows.length===0)blockers.push('У AST_Data немає записів із Hospital_ID, що точно відповідає цьому ЄДРПОУ.');
+  if(facilityRows.length&&invalidDateCount>0)blockers.push('У '+invalidDateCount+' рядках закладу відсутня або некоректна Sampling_Date; ці записи не можна віднести до звітного року.');
   if(datedRows.length&&!hasPatient)blockers.push('У частині записів відсутній Patient_ID: правило першого ізоляту не може бути застосоване.');
   if(ambiguousFirstIsolates>0)blockers.push('Для '+ambiguousFirstIsolates+' комбінацій «пацієнт–вид» виявлено декілька різних ізолятів з однаковою найранішою датою; їх виключено до ручного уточнення.');
   if(datedRows.length&&!hasIsolate)blockers.push('У частині записів відсутній Isolate_ID: неможливо надійно ідентифікувати ізолят.');
@@ -125,9 +127,11 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
       return out;
     });
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sheetRows),'Кумулятивна АБГ');
+    const detailRows=report.rowsOut.flatMap(row=>report.agents.map(agent=>({Мікроорганізм:row.Мікроорганізм,Антибіотик:agent,N_ізолятів:row.N,N_тестованих:row[agent+'__n'],S:row[agent+'__s'],I:row[agent+'__i'],R:row[agent+'__r'],Відсоток_S:row[agent],Повторні_результати:row[agent+'__dup']})));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(detailRows),'Деталізація');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
       ['Заклад',selectedFacility?.name||''],['ЄДРПОУ',edrpou],['Рік',year],['Тип звіту',reportType],
-      ['Метод','Перший ізолят певного виду на пацієнта; %S = лише категорія S'],['Стандарт інтерпретації',standardVersions.join('; ')],
+      ['Метод','Перший ізолят певного виду на пацієнта; %S = лише категорія S'],['Стандарт інтерпретації',standardVersions.join('; ')],['Рядки з некоректною датою',invalidDateCount],['Неоднозначні перші ізоляти',ambiguousFirstIsolates],
       ['Статус',canValidate?'Потребує лабораторної валідації':'Попередній розрахунок; є обмеження'],
       ...blockers.map(v=>['Обмеження',v]),
     ]),'Метадані');
@@ -148,8 +152,8 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
     {blockers.length>0&&<div className="cum-warning"><AlertTriangle size={18}/><div><b>Розрахунок попередній — методологічні умови не підтверджені</b><ul>{blockers.map((b,i)=><li key={i}>{b}</li>)}</ul></div></div>}
     {edrpou&&datedRows.length>0&&<div className="cum-note"><b>{selectedFacility?.name||edrpou}</b> · ЄДРПОУ {edrpou} · {year} · %S рахується як частка категорії S серед валідних результатів S/I/R для відповідної пари «мікроорганізм–препарат». Категорія I залишається окремою і не входить до %S.</div>}
     <section className="panel tablepanel">
-      <div className="paneltitle"><div><h3>Кумулятивна антибіотикограма · %S</h3><p>N — кількість перших ізолятів на пацієнта для виду; у клітинках показано %S</p></div><button className="btn" onClick={exportReport} disabled={!report.rowsOut.length}><Download size={15}/> Експорт Excel</button></div>
-      <div className="tablewrap"><table className="cum-table"><thead><tr><th>Мікроорганізм</th><th>N</th>{report.agents.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{report.rowsOut.map((r,i)=><tr key={i}><td><b>{r.Мікроорганізм}</b></td><td className={Number(r.N)<30?'cum-low-n':''} title={Number(r.N)<30?'Менше 30 ізолятів: обмежена статистична надійність':''}>{r.N}{Number(r.N)<30?' *':''}</td>{report.agents.map(a=>{const value=r[a];const pct=typeof value==='number'?value:null;const title=pct===null?'Немає валідних результатів':'%S; N тестованих: '+r[a+'__n']+'; I: '+r[a+'__i']+'; R: '+r[a+'__r']+'; дублікати: '+r[a+'__dup'];return <td key={a} className={pct!==null&&pct>=90?'cum-high':pct!==null&&pct>=80?'cum-mid':''} title={title}>{value}</td>;})}</tr>)}</tbody></table>{!report.rowsOut.length&&<div className="empty"><FileSpreadsheet size={20}/>Оберіть заклад і період із наявними даними AST.</div>}</div>
+      <div className="paneltitle"><div><h3>Кумулятивна антибіотикограма · %S</h3><p>N — кількість перших ізолятів на пацієнта для виду; n під %S — кількість ізолятів, протестованих цим препаратом</p></div><button className="btn" onClick={exportReport} disabled={!report.rowsOut.length}><Download size={15}/> Експорт Excel</button></div>
+      <div className="tablewrap"><table className="cum-table"><thead><tr><th>Мікроорганізм</th><th>N</th>{report.agents.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{report.rowsOut.map((r,i)=><tr key={i}><td><b>{r.Мікроорганізм}</b></td><td className={Number(r.N)<30?'cum-low-n':''} title={Number(r.N)<30?'Менше 30 ізолятів: обмежена статистична надійність':''}>{r.N}{Number(r.N)<30?' *':''}</td>{report.agents.map(a=>{const value=r[a];const pct=typeof value==='number'?value:null;const title=pct===null?'Немає валідних результатів':'%S; N тестованих: '+r[a+'__n']+'; I: '+r[a+'__i']+'; R: '+r[a+'__r']+'; дублікати: '+r[a+'__dup'];return <td key={a} className={pct!==null&&pct>=90?'cum-high':pct!==null&&pct>=80?'cum-mid':''} title={title}>{value}{pct!==null?<small className="cum-n-tested">n={r[a+'__n']}</small>:null}</td>;})}</tr>)}</tbody></table>{!report.rowsOut.length&&<div className="empty"><FileSpreadsheet size={20}/>Оберіть заклад і період із наявними даними AST.</div>}</div>
     </section>
     <p className="cum-foot">Автоматично не присвоюються позначки природної резистентності R або «не тестувався» за довідником: такі правила потребують затвердженого переліку EUCAST і лабораторної перевірки. Позначка * біля N означає менше 30 ізолятів і обмежену статистичну надійність.</p>
   </div>;
