@@ -7,7 +7,7 @@ type Facility = { edrpou:string; name:string };
 type Props = { rows:SheetRecord[]; facilities:Facility[] };
 type Isolate = { patient:string; isolate:string; species:string; date:string; records:SheetRecord[] };
 
-const norm=(v:string)=>String(v??'').toLocaleLowerCase('uk').replace(/[’'"_\\s-]/g,'').replace(/[^a-zа-яіїєґ0-9]/gi,'');
+const norm=(v:string)=>String(v??'').toLocaleLowerCase('uk').replace(/[’'"_\s-]/g,'').replace(/[^a-zа-яіїєґ0-9]/gi,'');
 const cell=(r:SheetRecord,...keys:string[])=>{
   for(const key of keys){
     const target=norm(key);
@@ -16,7 +16,7 @@ const cell=(r:SheetRecord,...keys:string[])=>{
   }
   return '';
 };
-const dateValue=(v:string)=>{const raw=String(v||'').trim();const uk=raw.match(/^(\\d{1,2})[.\\/-](\\d{1,2})[.\\/-](\\d{4})$/);const d=uk?new Date(Number(uk[3]),Number(uk[2])-1,Number(uk[1])):new Date(raw);return Number.isNaN(d.getTime())?null:d;};
+const dateValue=(v:string)=>{const raw=String(v||'').trim();const uk=raw.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);const d=uk?new Date(Number(uk[3]),Number(uk[2])-1,Number(uk[1])):new Date(raw);return Number.isNaN(d.getTime())?null:d;};
 const unique=(values:string[])=>Array.from(new Set(values.filter(Boolean)));
 
 export function CumulativeAntibiogram({rows,facilities}:Props){
