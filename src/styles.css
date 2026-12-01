@@ -84,8 +84,6 @@
 .cum-table th{max-width:130px;white-space:normal;vertical-align:bottom;text-align:center}
 .cum-table th:first-child,.cum-table td:first-child{text-align:left;min-width:190px}
 .cum-table td{text-align:center}
-.cum-table .cum-high{background:#e4f2df;color:#315f39;font-weight:700}
-.cum-table .cum-mid{background:#fff4cf;color:#80651f;font-weight:700}
 .cum-foot{margin:0;color:#82939d;font-size:9px;line-height:1.6}
 @media(max-width:850px){.cum-filters{grid-template-columns:1fr 1fr}.cum-filters label:first-child{grid-column:1/-1}.cum-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.cum-filters{grid-template-columns:1fr}.cum-filters label:first-child{grid-column:auto}.cum-summary{gap:7px}.cum-summary>div{padding:10px}.cum-summary b{font-size:18px}}
