@@ -18,7 +18,7 @@ const cell=(r:SheetRecord,...keys:string[])=>{
   return '';
 };
 const dateValue=(v:string)=>{const raw=String(v||'').trim();const uk=raw.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);const d=uk?new Date(Number(uk[3]),Number(uk[2])-1,Number(uk[1])):new Date(raw);return Number.isNaN(d.getTime())?null:d;};
-const unique=(values:string[])=>Array.from(new Set(values.filter(Boolean)));
+const unique=(values:string[])=>Array.from(new Set(values.filter(Boolean)));\nconst facilityKey=(value:string)=>String(value??'').replace(/\\D/g,'');
 
 function buildReport(year:string, rows:SheetRecord[], reportType:'all'|'urine'|'blood', regional:boolean):Report{
   const blockers:string[]=[];
@@ -75,7 +75,7 @@ function buildReport(year:string, rows:SheetRecord[], reportType:'all'|'urine'|'
         tested++;
         if(category==='S')s++;else if(category==='I')iCount++;else rCount++;
       }
-      values[agent]=tested>=30?Math.round(s/tested*100):'—';
+      values[agent]=tested>0?Math.round(s/tested*100):'—';
       values[agent+'__n']=tested;values[agent+'__s']=s;values[agent+'__i']=iCount;values[agent+'__r']=rCount;values[agent+'__dup']=duplicate;
     }
     return values;
@@ -89,11 +89,11 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const [edrpou,setEdrpou]=useState('');
   const [year,setYear]=useState('all');
   const [reportType,setReportType]=useState<'all'|'urine'|'blood'>('all');
-  const facilityIds=useMemo(()=>new Set(facilities.map(f=>f.edrpou).filter(Boolean)),[facilities]);
+  const facilityIds=useMemo(()=>new Set(facilities.map(f=>facilityKey(f.edrpou)).filter(Boolean)),[facilities]);
   const regionalRows=useMemo(()=>rows.filter(r=>{
     const region=cell(r,'Region_Oblast').toLocaleLowerCase('uk');
     const id=cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ');
-    return /тернопільськ|ternopil/.test(region)||(!region&&facilityIds.has(id));
+    return /тернопіль|ternopil/.test(region)||(facilityKey(id)!==''&&facilityIds.has(facilityKey(id)));
   }),[rows,facilityIds]);
   const selectedFacility=facilities.find(f=>f.edrpou===edrpou);
   const scopeRows=useMemo(()=>edrpou?rows.filter(r=>cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ')===edrpou):regionalRows,[rows,edrpou,regionalRows]);
@@ -107,7 +107,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   },[datedRows]);
   const reports=useMemo(()=>annualGroups.map(([y,items])=>buildReport(y,items,reportType,!edrpou)),[annualGroups,reportType,edrpou]);
   const blockers=unique(reports.flatMap(r=>r.blockers));
-  if(!edrpou&&regionalRows.length===0)blockers.push('Не знайдено записів AST з Region_Oblast = Тернопільська область. Перевірте значення області в AST_Data.');
+  if(!edrpou&&regionalRows.length===0)blockers.push('Не знайдено записів AST, які вдалося ідентифікувати як дані закладів Тернопільської області. Перевірте Hospital_ID у AST_Data та ЄДРПОУ в Facilities, а також Region_Oblast.');
   if(scopeRows.length&&invalidDateCount)blockers.push('У '+invalidDateCount+' рядках немає коректної Sampling_Date; ці записи не можна віднести до року.');
   const totalIsolates=reports.reduce((n,r)=>n+r.selectedIsolates.length,0);
   const totalSpecies=unique(reports.flatMap(r=>r.species)).length;
@@ -148,9 +148,9 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
     <div className="cum-note"><b>{edrpou?(selectedFacility?.name||edrpou):'Загальнообласний рівень · усі заклади Тернопільської області'}</b> · {year==='all'?'Увесь доступний період; результати розділені за календарними роками':year} · %S = частка категорії S серед валідних результатів S/I/R. Категорія I залишається окремою і не входить до %S. За відсутності окремого Isolate_ID використовується Sample_ID у поєднанні з видом. Для регіонального звіту дедуплікація пацієнтів виконується в межах кожного закладу, оскільки Patient_ID може бути локальним. Завантажуйте лише людські діагностичні зразки: джерело та показання зразка відсутні у 16-польовій структурі.</div>
     {reports.length===0&&<section className="panel tablepanel"><div className="empty"><FileSpreadsheet size={20}/>{scopeRows.length?'Немає записів AST за обраними фільтрами або дати не розпізнано.':'Для обраного рівня не знайдено записів AST. Перевірте Hospital_ID та Region_Oblast у джерелі.'}</div></section>}
     {reports.map(report=><section className="panel tablepanel" key={report.year}>
-      <div className="paneltitle"><div><h3>Кумулятивна антибіотикограма · {report.year} · %S</h3><p>N — кількість перших ізолятів на пацієнта для виду; n під %S — кількість протестованих ізолятів; %S не наводиться за n менше 30</p></div><button className="btn" onClick={exportReport} disabled={!reports.some(r=>r.rowsOut.length)}><Download size={15}/> Експорт Excel</button></div>
-      <div className="tablewrap"><table className="cum-table"><thead><tr><th>Мікроорганізм</th><th>N</th>{report.agents.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{report.rowsOut.map((r,i)=><tr key={i}><td><b>{String(r.Мікроорганізм)}</b></td><td className={Number(r.N)<30?'cum-low-n':''} title={Number(r.N)<30?'Менше 30 ізолятів: обмежена статистична надійність':''}>{r.N}{Number(r.N)<30?' *':''}</td>{report.agents.map(a=>{const value=r[a];const pct=typeof value==='number'?value:null;const title=pct===null?'Менше 30 валідних тестів або немає валідних результатів':'%S; N тестованих: '+r[a+'__n']+'; I: '+r[a+'__i']+'; R: '+r[a+'__r']+'; дублікати: '+r[a+'__dup'];return <td key={a} title={title}>{value}{Number(r[a+'__n'])>0?<small className="cum-n-tested">n={r[a+'__n']}</small>:null}</td>;})}</tr>)}</tbody></table>{!report.rowsOut.length&&<div className="empty"><FileSpreadsheet size={20}/>За {report.year} немає придатних записів для розрахунку за вибраними критеріями.</div>}</div>
+      <div className="paneltitle"><div><h3>Кумулятивна антибіотикограма · {report.year} · %S</h3><p>N — кількість перших ізолятів на пацієнта для виду; n під %S — кількість протестованих ізолятів; %S відображається за будь-якого n; мала вибірка позначається окремо</p></div><button className="btn" onClick={exportReport} disabled={!reports.some(r=>r.rowsOut.length)}><Download size={15}/> Експорт Excel</button></div>
+      <div className="tablewrap"><table className="cum-table"><thead><tr><th>Мікроорганізм</th><th>N</th>{report.agents.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{report.rowsOut.map((r,i)=><tr key={i}><td><b>{String(r.Мікроорганізм)}</b></td><td className={Number(r.N)<30?'cum-low-n':''} title={Number(r.N)<30?'Менше 30 ізолятів: обмежена статистична надійність':''}>{r.N}{Number(r.N)<30?' *':''}</td>{report.agents.map(a=>{const value=r[a];const pct=typeof value==='number'?value:null;const title=pct===null?'Немає валідних результатів S/I/R':'%S; N тестованих: '+r[a+'__n']+'; I: '+r[a+'__i']+'; R: '+r[a+'__r']+'; дублікати: '+r[a+'__dup'];return <td key={a} title={title}>{value}{Number(r[a+'__n'])>0?<small className="cum-n-tested">n={r[a+'__n']}</small>:null}</td>;})}</tr>)}</tbody></table>{!report.rowsOut.length&&<div className="empty"><FileSpreadsheet size={20}/>За {report.year} немає придатних записів для розрахунку за вибраними критеріями.</div>}</div>
     </section>)}
-    <p className="cum-foot">Автоматично не присвоюються позначки природної резистентності R або «не тестувався» за довідником: такі правила потребують затвердженого переліку EUCAST і лабораторної перевірки. Позначка * біля N означає менше 30 ізолятів і обмежену статистичну надійність.</p>
+    <p className="cum-foot">Відсоток %S розраховується за всіма доступними валідними результатами S/I/R незалежно від n; для малої вибірки результат має описовий характер і потребує обережної інтерпретації. Автоматично не присвоюються позначки природної резистентності R або «не тестувався» за довідником: такі правила потребують затвердженого переліку EUCAST і лабораторної перевірки. Позначка * біля N означає менше 30 ізолятів і обмежену статистичну надійність.</p>
   </div>;
 }
