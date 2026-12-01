@@ -91,4 +91,5 @@
 
 .cum-table .cum-low-n{background:#fff6e4;color:#956f22;font-weight:700}
 
-.cum-n-tested{display:block;margin-top:3px;color:#82939d;font-size:9px;font-weight:500}
+.cum-n-tested{display:block;margin-top:3px;color:#82939d;font-size:9px;font-weight:600}
+.cum-n-tested.cum-low-tested{display:table;width:max-content;margin:3px auto 0;padding:1px 5px;border-radius:4px;background:#fff3d8;color:#8a641c;font-weight:700}
