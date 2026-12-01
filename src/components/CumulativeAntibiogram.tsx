@@ -16,7 +16,7 @@ const cell=(r:SheetRecord,...keys:string[])=>{
   }
   return '';
 };
-const dateValue=(v:string)=>{const d=new Date(v);return Number.isNaN(d.getTime())?null:d;};
+const dateValue=(v:string)=>{const raw=String(v||'').trim();const uk=raw.match(/^(\\d{1,2})[.\\/-](\\d{1,2})[.\\/-](\\d{4})$/);const d=uk?new Date(Number(uk[3]),Number(uk[2])-1,Number(uk[1])):new Date(raw);return Number.isNaN(d.getTime())?null:d;};
 const unique=(values:string[])=>Array.from(new Set(values.filter(Boolean)));
 
 export function CumulativeAntibiogram({rows,facilities}:Props){
@@ -33,6 +33,8 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const hasIndication=datedRows.length>0&&datedRows.every(r=>cell(r,'Sample_Indication'));
   const hasStandard=datedRows.length>0&&datedRows.every(r=>cell(r,'Interpretation_Standard'));
   const filteredRows=useMemo(()=>datedRows.filter(r=>{
+    if(hasSource&&!/^(h|human|людина|людський|людська)$/.test(norm(cell(r,'Sample_Source'))))return false;
+    if(hasIndication&&!/^(d|diagnostic|діагностичний|діагностична)$/.test(norm(cell(r,'Sample_Indication'))))return false;
     const matrix=norm(cell(r,'Sample_Matrix_Type'));
     if(reportType==='urine'&&!/(urine|сеча)/.test(matrix))return false;
     if(reportType==='blood'&&!/(blood|кров)/.test(matrix))return false;
