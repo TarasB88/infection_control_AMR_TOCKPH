@@ -47,5 +47,8 @@
 
 ## Джерельна методологічна основа
 
-- CLSI M39, 5th edition — стандартизований підхід до аналізу та представлення кумулятивних даних чутливості.
-- EUCAST Clinical Breakpoint Tables — версія та дата чинності breakpoint-таблиць мають зберігатися разом із результатами інтерпретації.
+- CLSI M39, 5th edition (2022) — стандартизований підхід до аналізу та представлення кумулятивних даних чутливості; рутинний звіт використовує перший ізолят виду на пацієнта за період, діагностичні зразки, щонайменше 30 ізолятів для представлення %S та виключення I із чисельника %S.
+- EUCAST Clinical Breakpoint Tables v16.1 — чинна версія для періоду 24.06.2026–31.12.2026; зберігати версію й дату чинності таблиць разом із результатами інтерпретації.
+- EUCAST визначає I як «Susceptible, increased exposure»; для епіднагляду категорії S, I та R слід зберігати окремо. У цьому звіті %S означає саме частку категорії S, а не S+I.
+
+Посилання: [CLSI M39, 5th edition](https://clsi.org/shop/standards/m39/); [EUCAST Clinical Breakpoint Tables](https://www.eucast.org/bacteria/clinical-breakpoints-and-interpretation/clinical-breakpoint-tables/); [EUCAST definitions of S, I and R](https://www.eucast.org/bacteria/clinical-breakpoints-and-interpretation/definition-of-s-i-and-r/).
