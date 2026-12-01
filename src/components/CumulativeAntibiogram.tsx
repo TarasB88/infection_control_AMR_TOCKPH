@@ -96,7 +96,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   if(datedRows.length&&!hasIndication)blockers.push('Немає повного поля Sample_Indication: не можна відокремити діагностичні зразки від скринінгових.');
   if(datedRows.length&&hasStandard&&!singleStandard)blockers.push('У звітному періоді виявлено декілька версій стандарту інтерпретації; їх не можна об’єднувати в одну кумулятивну антибіотикограму.');
   if(datedRows.length&&!hasStandard)blockers.push('У частині записів відсутній Interpretation_Standard або його версія.');
-  const canValidate=Boolean(edrpou&&datedRows.length&&hasPatient&&hasIsolate&&validSource&&validIndication&&hasStandard);
+  const canValidate=Boolean(edrpou&&datedRows.length&&hasPatient&&hasIsolate&&validSource&&validIndication&&hasStandard&&singleStandard);
   const exportReport=()=>{
     const wb=XLSX.utils.book_new();
     const sheetRows=report.rowsOut.map(row=>{
