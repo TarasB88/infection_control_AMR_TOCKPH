@@ -32,8 +32,10 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const hasSource=datedRows.length>0&&datedRows.every(r=>cell(r,'Sample_Source'));
   const hasIndication=datedRows.length>0&&datedRows.every(r=>cell(r,'Sample_Indication'));
   const hasStandard=datedRows.length>0&&datedRows.every(r=>cell(r,'Interpretation_Standard'));
-  const validSource=hasSource&&datedRows.every(r=>/^(h|human|людина|людський|людська)$/.test(norm(cell(r,'Sample_Source'))));
-  const validIndication=hasIndication&&datedRows.every(r=>/^(d|diagnostic|діагностичний|діагностична)$/.test(norm(cell(r,'Sample_Indication'))));
+  const validSource=hasSource;
+  const validIndication=hasIndication;
+  const standardVersions=unique(datedRows.map(r=>cell(r,'Interpretation_Standard')));
+  const singleStandard=standardVersions.length===1;
   const filteredRows=useMemo(()=>datedRows.filter(r=>{
     if(hasSource&&!/^(h|human|людина|людський|людська)$/.test(norm(cell(r,'Sample_Source'))))return false;
     if(hasIndication&&!/^(d|diagnostic|діагностичний|діагностична)$/.test(norm(cell(r,'Sample_Indication'))))return false;
@@ -92,8 +94,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   if(datedRows.length&&!hasIsolate)blockers.push('У частині записів відсутній Isolate_ID: неможливо надійно ідентифікувати ізолят.');
   if(datedRows.length&&!hasSource)blockers.push('Немає повного поля Sample_Source: не можна підтвердити відбір лише людських зразків.');
   if(datedRows.length&&!hasIndication)blockers.push('Немає повного поля Sample_Indication: не можна відокремити діагностичні зразки від скринінгових.');
-  if(datedRows.length&&hasSource&&!validSource)blockers.push('Sample_Source містить невідомі або неузгоджені коди; перевірте довідник джерел.');
-  if(datedRows.length&&hasIndication&&!validIndication)blockers.push('Sample_Indication містить невідомі або неузгоджені коди; перевірте довідник показань.');
+  if(datedRows.length&&hasStandard&&!singleStandard)blockers.push('У звітному періоді виявлено декілька версій стандарту інтерпретації; їх не можна об’єднувати в одну кумулятивну антибіотикограму.');
   if(datedRows.length&&!hasStandard)blockers.push('У частині записів відсутній Interpretation_Standard або його версія.');
   const canValidate=Boolean(edrpou&&datedRows.length&&hasPatient&&hasIsolate&&validSource&&validIndication&&hasStandard);
   const exportReport=()=>{
@@ -106,7 +107,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sheetRows),'Кумулятивна АБГ');
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
       ['Заклад',selectedFacility?.name||''],['ЄДРПОУ',edrpou],['Рік',year],['Тип звіту',reportType],
-      ['Метод','Перший ізолят певного виду на пацієнта; %S = лише категорія S'],
+      ['Метод','Перший ізолят певного виду на пацієнта; %S = лише категорія S'],['Стандарт інтерпретації',standardVersions.join('; ')],
       ['Статус',canValidate?'Потребує лабораторної валідації':'Попередній розрахунок; є обмеження'],
       ...blockers.map(v=>['Обмеження',v]),
     ]),'Метадані');
