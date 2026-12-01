@@ -94,7 +94,8 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const regionalRows=useMemo(()=>rows.filter(r=>{
     const region=cell(r,'Region_Oblast').toLocaleLowerCase('uk');
     const id=cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ');
-    return /тернопіль|ternopil/.test(region)||(facilityKey(id)!==''&&facilityIds.has(facilityKey(id)));
+    const key=facilityKey(id);
+    return key!==''&&(/тернопіль|ternopil/.test(region)||facilityIds.has(key));
   }),[rows,facilityIds]);
   const selectedFacility=facilities.find(f=>facilityKey(f.edrpou)===facilityKey(edrpou));
   const scopeRows=useMemo(()=>edrpou?rows.filter(r=>facilityKey(cell(r,'Hospital_ID','EDRPOU','ЄДРПОУ'))===facilityKey(edrpou)):regionalRows,[rows,edrpou,regionalRows]);
@@ -115,7 +116,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const totalIsolates=reports.reduce((n,r)=>n+r.selectedIsolates.length,0);
   const totalSpecies=unique(reports.flatMap(r=>r.species)).length;
   const totalAgents=unique(reports.flatMap(r=>r.agents)).length;
-  const canValidate=reports.length>0&&reports.every(r=>r.blockers.length===0)&&invalidDateCount===0&&reports.every(r=>r.rowsOut.length>0);
+  const canValidate=reports.length>0&&reports.every(r=>r.blockers.length===0)&&invalidDateCount===0&&reports.every(r=>r.rowsOut.length>0)&&(!!edrpou||regionalMissingFacilityIdCount===0);
   const exportReport=()=>{
     const wb=XLSX.utils.book_new();
     const detailRows:Record<string,string|number>[]=[];
