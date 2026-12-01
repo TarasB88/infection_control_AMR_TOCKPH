@@ -90,6 +90,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
         }
         values[agent]=tested?Math.round(s/tested*100):'—';
         values[agent+'__n']=tested;
+        values[agent+'__s']=s;
         values[agent+'__i']=iCount;
         values[agent+'__r']=rCount;
         values[agent+'__dup']=duplicate;
