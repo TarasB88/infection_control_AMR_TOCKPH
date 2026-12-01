@@ -32,7 +32,6 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const hasIsolate=datedRows.length>0&&datedRows.every(r=>cell(r,'Isolate_ID'));
   const hasSource=datedRows.length>0&&datedRows.every(r=>cell(r,'Sample_Source'));
   const hasIndication=datedRows.length>0&&datedRows.every(r=>cell(r,'Sample_Indication'));
-  const hasStandard=datedRows.length>0&&datedRows.every(r=>cell(r,'Interpretation_Standard'));
   const isHumanSource=(v:string)=>/(human|людин|людськ|пацієнт|patient)/.test(norm(v));
   const isDiagnostic=(v:string)=>/(diagnostic|діагност|клінічн)/.test(norm(v));
   const isNonHumanSource=(v:string)=>/(environment|animal|тварин|довкіл|навколиш)/.test(norm(v));
@@ -49,6 +48,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
     if(reportType==='blood'&&!/(blood|кров)/.test(matrix))return false;
     return true;
   });
+  const hasStandard=eligibleRows.length>0&&eligibleRows.every(r=>cell(r,'Interpretation_Standard'));
   const standardVersions=unique(eligibleRows.map(r=>cell(r,'Interpretation_Standard')));
   const singleStandard=standardVersions.length===1;
   const filteredRows=singleStandard?eligibleRows:[];
