@@ -32,37 +32,48 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const hasSource=datedRows.length>0&&datedRows.every(r=>cell(r,'Sample_Source'));
   const hasIndication=datedRows.length>0&&datedRows.every(r=>cell(r,'Sample_Indication'));
   const hasStandard=datedRows.length>0&&datedRows.every(r=>cell(r,'Interpretation_Standard'));
-  const validSource=hasSource;
-  const validIndication=hasIndication;
+  const isHumanSource=(v:string)=>/(human|людин|людськ|пацієнт|patient)/.test(norm(v));
+  const isDiagnostic=(v:string)=>/(diagnostic|діагност|клінічн)/.test(norm(v));
+  const isNonHumanSource=(v:string)=>/(environment|animal|тварин|довкіл|навколиш)/.test(norm(v));
+  const isScreening=(v:string)=>/(screen|скринінг)/.test(norm(v));
+  const unknownSourceCount=datedRows.filter(r=>{const v=cell(r,'Sample_Source');return v&&!isHumanSource(v)&&!isNonHumanSource(v);}).length;
+  const unknownIndicationCount=datedRows.filter(r=>{const v=cell(r,'Sample_Indication');return v&&!isDiagnostic(v)&&!isScreening(v);}).length;
+  const validSource=hasSource&&unknownSourceCount===0;
+  const validIndication=hasIndication&&unknownIndicationCount===0;
   const standardVersions=unique(datedRows.map(r=>cell(r,'Interpretation_Standard')));
   const singleStandard=standardVersions.length===1;
   const filteredRows=useMemo(()=>datedRows.filter(r=>{
-    if(hasSource&&!/^(h|human|людина|людський|людська)$/.test(norm(cell(r,'Sample_Source'))))return false;
-    if(hasIndication&&!/^(d|diagnostic|діагностичний|діагностична)$/.test(norm(cell(r,'Sample_Indication'))))return false;
+    if(!isHumanSource(cell(r,'Sample_Source'))||isNonHumanSource(cell(r,'Sample_Source')))return false;
+    if(!isDiagnostic(cell(r,'Sample_Indication'))||isScreening(cell(r,'Sample_Indication')))return false;
     const matrix=norm(cell(r,'Sample_Matrix_Type'));
     if(reportType==='urine'&&!/(urine|сеча)/.test(matrix))return false;
     if(reportType==='blood'&&!/(blood|кров)/.test(matrix))return false;
     return true;
   }),[datedRows,reportType]);
   const selectedIsolates=useMemo(()=>{
-    const map=new Map<string,Isolate>();
+    const groups=new Map<string,SheetRecord[]>();
     for(const r of filteredRows){
       const patient=cell(r,'Patient_ID'), isolate=cell(r,'Isolate_ID'), species=cell(r,'Bacterial_Species');
       if(!patient||!isolate||!species)continue;
       const key=patient+'|'+species;
-      const d=cell(r,'Sampling_Date');
-      const existing=map.get(key);
-      if(!existing||((dateValue(d)?.getTime()??Infinity)<(dateValue(existing.date)?.getTime()??Infinity))){
-        map.set(key,{patient,isolate,species,date:d,records:[r]});
-      }else if(existing.isolate===isolate){
-        existing.records.push(r);
-      }
+      groups.set(key,[...(groups.get(key)||[]),r]);
     }
-    return Array.from(map.values());
+    const result:Isolate[]=[];
+    for(const [key,group] of groups){
+      const ordered=[...group].sort((a,b)=>(dateValue(cell(a,'Sampling_Date'))?.getTime()??Infinity)-(dateValue(cell(b,'Sampling_Date'))?.getTime()??Infinity));
+      const first=ordered[0];
+      const firstIsolate=cell(first,'Isolate_ID');
+      const firstDate=cell(first,'Sampling_Date');
+      const patient=cell(first,'Patient_ID');
+      const species=cell(first,'Bacterial_Species');
+      const records=ordered.filter(r=>cell(r,'Isolate_ID')===firstIsolate);
+      result.push({patient,isolate:firstIsolate,species,date:firstDate,records});
+    }
+    return result;
   },[filteredRows]);
   const report=useMemo(()=>{
     const species=unique(selectedIsolates.map(i=>i.species)).sort((a,b)=>a.localeCompare(b));
-    const agents=unique(filteredRows.map(r=>cell(r,'Antimicrobial_Agent'))).sort((a,b)=>a.localeCompare(b));
+    const agents=unique(selectedIsolates.flatMap(i=>i.records.map(r=>cell(r,'Antimicrobial_Agent')))).sort((a,b)=>a.localeCompare(b));
     const rowsOut=species.map(name=>{
       const isolates=selectedIsolates.filter(i=>i.species===name);
       const values:Record<string,string|number>={Мікроорганізм:name,N:isolates.length};
@@ -94,6 +105,8 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   if(datedRows.length&&!hasIsolate)blockers.push('У частині записів відсутній Isolate_ID: неможливо надійно ідентифікувати ізолят.');
   if(datedRows.length&&!hasSource)blockers.push('Немає повного поля Sample_Source: не можна підтвердити відбір лише людських зразків.');
   if(datedRows.length&&!hasIndication)blockers.push('Немає повного поля Sample_Indication: не можна відокремити діагностичні зразки від скринінгових.');
+  if(unknownSourceCount>0)blockers.push('Невідоме кодування Sample_Source у '+unknownSourceCount+' рядках; ці записи не включено до розрахунку. Узгодьте значення з довідником.');
+  if(unknownIndicationCount>0)blockers.push('Невідоме кодування Sample_Indication у '+unknownIndicationCount+' рядках; ці записи не включено до розрахунку. Узгодьте значення з довідником.');
   if(datedRows.length&&hasStandard&&!singleStandard)blockers.push('У звітному періоді виявлено декілька версій стандарту інтерпретації; їх не можна об’єднувати в одну кумулятивну антибіотикограму.');
   if(datedRows.length&&!hasStandard)blockers.push('У частині записів відсутній Interpretation_Standard або його версія.');
   const canValidate=Boolean(edrpou&&datedRows.length&&hasPatient&&hasIsolate&&validSource&&validIndication&&hasStandard&&singleStandard);
