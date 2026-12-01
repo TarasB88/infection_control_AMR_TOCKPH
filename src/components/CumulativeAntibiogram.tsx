@@ -41,16 +41,17 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   const unknownIndicationCount=datedRows.filter(r=>{const v=cell(r,'Sample_Indication');return v&&!isDiagnostic(v)&&!isScreening(v);}).length;
   const validSource=hasSource&&unknownSourceCount===0;
   const validIndication=hasIndication&&unknownIndicationCount===0;
-  const standardVersions=unique(datedRows.map(r=>cell(r,'Interpretation_Standard')));
-  const singleStandard=standardVersions.length===1;
-  const filteredRows=useMemo(()=>{if(!singleStandard)return [];return datedRows.filter(r=>{
+  const eligibleRows=datedRows.filter(r=>{
     if(!isHumanSource(cell(r,'Sample_Source'))||isNonHumanSource(cell(r,'Sample_Source')))return false;
     if(!isDiagnostic(cell(r,'Sample_Indication'))||isScreening(cell(r,'Sample_Indication')))return false;
     const matrix=norm(cell(r,'Sample_Matrix_Type'));
     if(reportType==='urine'&&!/(urine|сеча)/.test(matrix))return false;
     if(reportType==='blood'&&!/(blood|кров)/.test(matrix))return false;
     return true;
-  });},[datedRows,reportType,singleStandard]);
+  });
+  const standardVersions=unique(eligibleRows.map(r=>cell(r,'Interpretation_Standard')));
+  const singleStandard=standardVersions.length===1;
+  const filteredRows=singleStandard?eligibleRows:[];
   const {selectedIsolates,ambiguousFirstIsolates}=useMemo(()=>{
     const groups=new Map<string,SheetRecord[]>();
     for(const r of filteredRows){
@@ -116,8 +117,9 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   if(datedRows.length&&!hasIndication)blockers.push('Немає повного поля Sample_Indication: не можна відокремити діагностичні зразки від скринінгових.');
   if(unknownSourceCount>0)blockers.push('Невідоме кодування Sample_Source у '+unknownSourceCount+' рядках; ці записи не включено до розрахунку. Узгодьте значення з довідником.');
   if(unknownIndicationCount>0)blockers.push('Невідоме кодування Sample_Indication у '+unknownIndicationCount+' рядках; ці записи не включено до розрахунку. Узгодьте значення з довідником.');
-  if(datedRows.length&&hasStandard&&!singleStandard)blockers.push('У звітному періоді виявлено декілька версій стандарту інтерпретації; їх не можна об’єднувати в одну кумулятивну антибіотикограму.');
-  if(datedRows.length&&!hasStandard)blockers.push('У частині записів відсутній Interpretation_Standard або його версія.');
+  if(eligibleRows.length===0&&datedRows.length>0)blockers.push('За обраними критеріями немає придатних людських діагностичних зразків для антибіотикограми.');
+  if(eligibleRows.length&&hasStandard&&!singleStandard)blockers.push('У звітному періоді виявлено декілька версій стандарту інтерпретації; їх не можна об’єднувати в одну кумулятивну антибіотикограму.');
+  if(eligibleRows.length&&!hasStandard)blockers.push('У частині записів відсутній Interpretation_Standard або його версія.');
   const canValidate=Boolean(edrpou&&datedRows.length&&hasPatient&&hasIsolate&&validSource&&validIndication&&hasStandard&&singleStandard&&ambiguousFirstIsolates===0&&invalidDateCount===0);
   const exportReport=()=>{
     const wb=XLSX.utils.book_new();
