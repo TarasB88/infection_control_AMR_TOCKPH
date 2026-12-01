@@ -11,6 +11,9 @@
 | Settlement | settlement | Facility location |
 | Patient_ID | patient_id | Must be pseudonymized before import |
 | Sample_ID | sample_id | Specimen identifier; not sufficient to identify isolate |
+| Isolate_ID | isolate_id | Required stable identifier for a cultured isolate; shared by its AST-agent rows |
+| Sample_Source | sample_source | Required for antibiogram eligibility; human source only |
+| Sample_Indication | sample_indication | Required for antibiogram eligibility; diagnostic samples only |
 | Isolate_ID | isolate_id | Required new field; stable isolate identifier |
 | Sampling_Date | sampling_date | ISO date preferred |
 | Sample_Matrix_Type | sample_matrix_type | Controlled dictionary later |
@@ -22,7 +25,7 @@
 | SIR_Category | sir_category | S, I, R separately |
 | Interpretation_Standard | interpretation_standard | Preserve standard and version |
 
-The user-supplied AST schema has 16 columns. Production import adds Isolate_ID as a required column. A compatibility import may generate a provisional isolate key only when there is exactly one isolate per Sample_ID and organism; ambiguous rows must be rejected for manual resolution.
+The AST template includes the stable Isolate_ID, Sample_Source and Sample_Indication fields required to validate cumulative-antibiogram eligibility. Isolate_ID is shared across all antimicrobial-agent result rows for the same isolate. A compatibility import may generate a provisional isolate key only when there is exactly one isolate per Sample_ID and organism; ambiguous rows must be rejected for manual resolution.
 
 ## WGS import: one row per isolate analysis
 
@@ -34,6 +37,10 @@ Optional provenance fields: Assembly_Accession, BioSample_ID, SRA_Accession, Ana
 
 - Keep sample, isolate, patient, and AST-result counts separate.
 - Do not label isolate counts as prevalence.
+- Cumulative antibiograms use the first isolate of each organism per patient in the reporting period; retain all antimicrobial-agent results belonging to that selected isolate.
+- Include only human-source diagnostic specimens; screening and environmental specimens are excluded.
+- Report %S using category S only; retain category I separately and never merge it into S.
+- Flag organism groups with fewer than 30 isolates.
 - Do not calculate resistance percentages until the denominator, organism/drug pair, deduplication rule, and time window are explicitly approved.
 - Preserve the interpretation standard/version for every AST result.
 - EUCAST I remains distinct from S and R.
