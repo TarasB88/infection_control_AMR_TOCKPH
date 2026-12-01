@@ -12,8 +12,8 @@ import {
 
 type Tab = 'overview'|'facilities'|'ipc'|'training'|'amr'|'antibiogram'|'wgs'|'imports'|'legal';
 type SheetState = { headers:string[]; rows:SheetRecord[] };
-type AstRow = { Hospital_ID:string; Hospital_Name:string; Region_Oblast:string; Territorial_Hromada:string; Settlement:string; Patient_ID:string; Sample_ID:string; Sampling_Date:string; Sample_Matrix_Type:string; Bacterial_Species:string; Antimicrobial_Agent:string; MIC_Operator:string; MIC_Value:string; Zone_Diameter:string; SIR_Category:string; Interpretation_Standard:string };
-const AST_HEADERS = ['Hospital_ID','Hospital_Name','Region_Oblast','Territorial_Hromada','Settlement','Patient_ID','Sample_ID','Sampling_Date','Sample_Matrix_Type','Bacterial_Species','Antimicrobial_Agent','MIC_Operator','MIC_Value','Zone_Diameter','SIR_Category','Interpretation_Standard'];
+type AstRow = { Hospital_ID:string; Hospital_Name:string; Region_Oblast:string; Territorial_Hromada:string; Settlement:string; Patient_ID:string; Sample_ID:string; Isolate_ID:string; Sampling_Date:string; Sample_Matrix_Type:string; Sample_Source:string; Sample_Indication:string; Bacterial_Species:string; Antimicrobial_Agent:string; MIC_Operator:string; MIC_Value:string; Zone_Diameter:string; SIR_Category:string; Interpretation_Standard:string };
+const AST_HEADERS = ['Hospital_ID','Hospital_Name','Region_Oblast','Territorial_Hromada','Settlement','Patient_ID','Sample_ID','Isolate_ID','Sampling_Date','Sample_Matrix_Type','Sample_Source','Sample_Indication','Bacterial_Species','Antimicrobial_Agent','MIC_Operator','MIC_Value','Zone_Diameter','SIR_Category','Interpretation_Standard'];
 const DEFAULT_HEADERS:Partial<Record<GoogleSheetTab,string[]>> = {
   Facilities:['EDRPOU','Name','Region_Oblast','District','Territorial_Hromada','Settlement','Address','Ownership','Care_Level','Network_Status','Monitoring_Years'],
   Facility_IPC_Profile:['Facility_ID','Facility_Name','Profile_Date','VIK_Unit','VIK_Staff_Count','VIK_FTE_Count','IPC_Program','Notes'],
@@ -54,8 +54,8 @@ const COLUMN_LABELS:Record<string,string> = {
   Facilities:'Заклади',Participants:'Кількість учасників',Hours:'Тривалість, год',
   Assessed:'Оцінювання проведено',Average_Score:'Середній бал',Outcome:'Підсумок',
   Created_By:'Створив запис',Staff_Category:'Категорія персоналу',Hospital_ID:'ID закладу',
-  Hospital_Name:'Назва закладу',Patient_ID:'Псевдонімізований ID пацієнта',Sample_ID:'ID зразка',
-  Sampling_Date:'Дата відбору',Sample_Matrix_Type:'Тип матеріалу',Bacterial_Species:'Вид мікроорганізму',
+  Hospital_Name:'Назва закладу',Patient_ID:'Псевдонімізований ID пацієнта',Sample_ID:'ID зразка',Isolate_ID:'Стабільний ID ізоляту',
+  Sampling_Date:'Дата відбору',Sample_Matrix_Type:'Тип матеріалу',Sample_Source:'Джерело зразка (людина/інше)',Sample_Indication:'Показання зразка (діагностичне/скринінгове)',Bacterial_Species:'Вид мікроорганізму',
   Antimicrobial_Agent:'Антимікробний препарат',MIC_Operator:'Оператор MIC',MIC_Value:'Значення MIC',
   Zone_Diameter:'Діаметр зони затримки росту',SIR_Category:'Категорія чутливості (S/I/R)',
   Interpretation_Standard:'Стандарт інтерпретації',WGS_ID:'ID WGS',Isolate_ID:'ID ізоляту',
