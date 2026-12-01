@@ -91,3 +91,5 @@
 @media(max-width:520px){.cum-filters{grid-template-columns:1fr}.cum-filters label:first-child{grid-column:auto}.cum-summary{gap:7px}.cum-summary>div{padding:10px}.cum-summary b{font-size:18px}}
 
 .cum-table .cum-low-n{background:#fff6e4;color:#956f22;font-weight:700}
+
+.cum-n-tested{display:block;margin-top:3px;color:#82939d;font-size:9px;font-weight:500}
