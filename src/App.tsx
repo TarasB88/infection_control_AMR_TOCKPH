@@ -58,7 +58,7 @@ const COLUMN_LABELS:Record<string,string> = {
   Sampling_Date:'Дата відбору',Sample_Matrix_Type:'Тип матеріалу',Sample_Source:'Джерело зразка (людина/інше)',Sample_Indication:'Показання зразка (діагностичне/скринінгове)',Bacterial_Species:'Вид мікроорганізму',
   Antimicrobial_Agent:'Антимікробний препарат',MIC_Operator:'Оператор MIC',MIC_Value:'Значення MIC',
   Zone_Diameter:'Діаметр зони затримки росту',SIR_Category:'Категорія чутливості (S/I/R)',
-  Interpretation_Standard:'Стандарт інтерпретації',WGS_ID:'ID WGS',Isolate_ID:'ID ізоляту',
+  Interpretation_Standard:'Стандарт інтерпретації',WGS_ID:'ID WGS',
   Sequencing_Date:'Дата секвенування',Sequencing_Platform:'Платформа секвенування',
   MLST_ST:'MLST (ST)',Serotype_K_O_Antigen:'Серотип / K-O антиген',
   AMR_Genotype_Genes:'Гени резистентності AMR',Point_Mutations:'Точкові мутації',
