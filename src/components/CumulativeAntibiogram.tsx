@@ -106,11 +106,13 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
     });
     return {species,agents,rowsOut};
   },[selectedIsolates,filteredRows]);
+  const duplicateAstRows=report.rowsOut.reduce((sum,row)=>sum+report.agents.reduce((n,agent)=>n+Number(row[agent+'__dup']||0),0),0);
   const blockers:string[]=[];
   if(!edrpou)blockers.push('Оберіть заклад за кодом ЄДРПОУ.');
   if(edrpou&&facilityRows.length===0)blockers.push('У AST_Data немає записів із Hospital_ID, що точно відповідає цьому ЄДРПОУ.');
   if(facilityRows.length&&invalidDateCount>0)blockers.push('У '+invalidDateCount+' рядках закладу відсутня або некоректна Sampling_Date; ці записи не можна віднести до звітного року.');
   if(datedRows.length&&!hasPatient)blockers.push('У частині записів відсутній Patient_ID: правило першого ізоляту не може бути застосоване.');
+  if(duplicateAstRows>0)blockers.push('Виявлено '+duplicateAstRows+' повторних результатів для тієї самої пари «ізолят–препарат»; такі пари виключено з розрахунку до перевірки.');
   if(ambiguousFirstIsolates>0)blockers.push('Для '+ambiguousFirstIsolates+' комбінацій «пацієнт–вид» виявлено декілька різних ізолятів з однаковою найранішою датою; їх виключено до ручного уточнення.');
   if(datedRows.length&&!hasIsolate)blockers.push('У частині записів відсутній Isolate_ID: неможливо надійно ідентифікувати ізолят.');
   if(datedRows.length&&!hasSource)blockers.push('Немає повного поля Sample_Source: не можна підтвердити відбір лише людських зразків.');
@@ -120,7 +122,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
   if(eligibleRows.length===0&&datedRows.length>0)blockers.push('За обраними критеріями немає придатних людських діагностичних зразків для антибіотикограми.');
   if(eligibleRows.length&&hasStandard&&!singleStandard)blockers.push('У звітному періоді виявлено декілька версій стандарту інтерпретації; їх не можна об’єднувати в одну кумулятивну антибіотикограму.');
   if(eligibleRows.length&&!hasStandard)blockers.push('У частині записів відсутній Interpretation_Standard або його версія.');
-  const canValidate=Boolean(edrpou&&datedRows.length&&hasPatient&&hasIsolate&&validSource&&validIndication&&hasStandard&&singleStandard&&ambiguousFirstIsolates===0&&invalidDateCount===0);
+  const canValidate=Boolean(edrpou&&datedRows.length&&hasPatient&&hasIsolate&&validSource&&validIndication&&hasStandard&&singleStandard&&ambiguousFirstIsolates===0&&invalidDateCount===0&&duplicateAstRows===0);
   const exportReport=()=>{
     const wb=XLSX.utils.book_new();
     const sheetRows=report.rowsOut.map(row=>{
@@ -155,7 +157,7 @@ export function CumulativeAntibiogram({rows,facilities}:Props){
     {edrpou&&datedRows.length>0&&<div className="cum-note"><b>{selectedFacility?.name||edrpou}</b> · ЄДРПОУ {edrpou} · {year} · %S рахується як частка категорії S серед валідних результатів S/I/R для відповідної пари «мікроорганізм–препарат». Категорія I залишається окремою і не входить до %S.</div>}
     <section className="panel tablepanel">
       <div className="paneltitle"><div><h3>Кумулятивна антибіотикограма · %S</h3><p>N — кількість перших ізолятів на пацієнта для виду; n під %S — кількість протестованих ізолятів; %S не наводиться за n<30</p></div><button className="btn" onClick={exportReport} disabled={!report.rowsOut.length}><Download size={15}/> Експорт Excel</button></div>
-      <div className="tablewrap"><table className="cum-table"><thead><tr><th>Мікроорганізм</th><th>N</th>{report.agents.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{report.rowsOut.map((r,i)=><tr key={i}><td><b>{r.Мікроорганізм}</b></td><td className={Number(r.N)<30?'cum-low-n':''} title={Number(r.N)<30?'Менше 30 ізолятів: обмежена статистична надійність':''}>{r.N}{Number(r.N)<30?' *':''}</td>{report.agents.map(a=>{const value=r[a];const pct=typeof value==='number'?value:null;const title=pct===null?'Менше 30 валідних тестів або немає валідних результатів':'%S; N тестованих: '+r[a+'__n']+'; I: '+r[a+'__i']+'; R: '+r[a+'__r']+'; дублікати: '+r[a+'__dup'];return <td key={a} className={pct!==null&&pct>=90?'cum-high':pct!==null&&pct>=80?'cum-mid':''} title={title}>{value}{Number(r[a+'__n'])>0?<small className="cum-n-tested">n={r[a+'__n']}</small>:null}</td>;})}</tr>)}</tbody></table>{!report.rowsOut.length&&<div className="empty"><FileSpreadsheet size={20}/>Оберіть заклад і період із наявними даними AST.</div>}</div>
+      <div className="tablewrap"><table className="cum-table"><thead><tr><th>Мікроорганізм</th><th>N</th>{report.agents.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{report.rowsOut.map((r,i)=><tr key={i}><td><b>{r.Мікроорганізм}</b></td><td className={Number(r.N)<30?'cum-low-n':''} title={Number(r.N)<30?'Менше 30 ізолятів: обмежена статистична надійність':''}>{r.N}{Number(r.N)<30?' *':''}</td>{report.agents.map(a=>{const value=r[a];const pct=typeof value==='number'?value:null;const title=pct===null?'Менше 30 валідних тестів або немає валідних результатів':'%S; N тестованих: '+r[a+'__n']+'; I: '+r[a+'__i']+'; R: '+r[a+'__r']+'; дублікати: '+r[a+'__dup'];return <td key={a} title={title}>{value}{Number(r[a+'__n'])>0?<small className="cum-n-tested">n={r[a+'__n']}</small>:null}</td>;})}</tr>)}</tbody></table>{!report.rowsOut.length&&<div className="empty"><FileSpreadsheet size={20}/>Оберіть заклад і період із наявними даними AST.</div>}</div>
     </section>
     <p className="cum-foot">Автоматично не присвоюються позначки природної резистентності R або «не тестувався» за довідником: такі правила потребують затвердженого переліку EUCAST і лабораторної перевірки. Позначка * біля N означає менше 30 ізолятів і обмежену статистичну надійність.</p>
   </div>;
