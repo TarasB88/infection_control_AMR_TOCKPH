@@ -93,3 +93,15 @@
 
 .cum-n-tested{display:block;margin-top:3px;color:#82939d;font-size:9px;font-weight:600}
 .cum-n-tested.cum-low-tested{display:table;width:max-content;margin:3px auto 0;padding:1px 5px;border-radius:4px;background:#fff3d8;color:#8a641c;font-weight:700}
+
+
+/* Visual sensitivity bands: descriptive display thresholds, not EUCAST/CLSI categories. */
+.cum-sensitivity-legend{display:flex;flex-wrap:wrap;align-items:center;gap:7px 13px;margin:0 0 9px;color:#617785;font-size:9px}
+.cum-sensitivity-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cum-sensitivity-legend i{display:inline-block;width:12px;height:12px;border:1px solid rgba(35,65,50,.12);border-radius:3px}
+.cum-table td.cum-sens-high,.cum-sensitivity-legend .cum-sens-high{background:#c8e6c9;color:#185b2a}
+.cum-table td.cum-sens-good,.cum-sensitivity-legend .cum-sens-good{background:#e2f0d9;color:#315d2c}
+.cum-table td.cum-sens-mid,.cum-sensitivity-legend .cum-sens-mid{background:#fff2bf;color:#725b16}
+.cum-table td.cum-sens-low,.cum-sensitivity-legend .cum-sens-low{background:#f9d7b5;color:#854a19}
+.cum-table td.cum-sens-very-low,.cum-sensitivity-legend .cum-sens-very-low{background:#f3c5c5;color:#8b2929}
+.cum-table td.cum-sens-high,.cum-table td.cum-sens-good,.cum-table td.cum-sens-mid,.cum-table td.cum-sens-low,.cum-table td.cum-sens-very-low{font-weight:700}
