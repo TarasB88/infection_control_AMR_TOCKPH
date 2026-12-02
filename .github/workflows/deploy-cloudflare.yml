@@ -1,6 +1,7 @@
 name: Deploy IPC AMR dashboard to Cloudflare Workers
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, "feat/**"]
   pull_request:
@@ -30,7 +31,7 @@ jobs:
         run: npm run build
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     needs: build
     runs-on: ubuntu-latest
     steps:

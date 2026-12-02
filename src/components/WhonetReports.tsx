@@ -108,8 +108,8 @@ export function WhonetReports({rows,facilities}:Props){
   if(reports.some(r=>r.excluded))blockers.push('Частину рядків виключено через відсутні Patient_ID, Sample_ID, Bacterial_Species або неоднорідний стандарт інтерпретації.');
   if(reports.some(r=>r.ambiguous))blockers.push('Є пацієнти з декількома різними першими зразками в одну дату; такі випадки виключені з розрахунку.');
   if(reports.some(r=>r.duplicate))blockers.push('Повторні результати для пари «ізолят–препарат» виключені з розрахунку.');
-  const totalIsolates=reports.reduce((n,r)=>n+r.rows.reduce((a,x)=>a+x.total,0),0);
-  const totalTested=reports.reduce((n,r)=>n+r.rows.reduce((a,x)=>a+r.agents.reduce((b,k)=>b+x.cells[k].tested,0),0),0);
+  const totalIsolates=visibleReports.reduce((n,r)=>n+r.rows.reduce((a,x)=>a+x.total,0),0);
+  const totalTested=visibleReports.reduce((n,r)=>n+r.rows.reduce((a,x)=>a+r.agents.reduce((b,k)=>b+x.cells[k].tested,0),0),0);
   const selectedFacility=facilities.find(f=>facilityKey(f.edrpou)===facilityKey(facility));
   const exportWorkbook=()=>{
     const wb=XLSX.utils.book_new();
@@ -148,7 +148,7 @@ export function WhonetReports({rows,facilities}:Props){
       <label>Антимікробний препарат<select value={agent} onChange={e=>setAgent(e.target.value)}><option value="all">Усі препарати</option>{agents.map(a=><option key={a} value={a}>{a}</option>)}</select></label>
     </div>
     <div className="whonet-actions"><button className="btn" onClick={exportWorkbook} disabled={!visibleReports.some(r=>r.rows.length)}><Download size={15}/> Експорт Excel</button><button className="btn" onClick={exportCsv} disabled={!visibleReports.some(r=>r.rows.length)}><FileSpreadsheet size={15}/> CSV першого року</button><button className="btn" onClick={()=>window.print()} disabled={!visibleReports.some(r=>r.rows.length)}><Printer size={15}/> Друк / PDF</button></div>
-    <div className="cum-summary"><div><small>Рядки AST у вибірці</small><b>{filtered.length}</b></div><div><small>Перші ізоляти після дедуплікації</small><b>{totalIsolates}</b></div><div><small>Мікроорганізми</small><b>{unique(reports.flatMap(r=>r.rows.map(x=>x.species))).length}</b></div><div><small>Валідні результати S/I/R</small><b>{totalTested}</b></div></div>
+    <div className="cum-summary"><div><small>Рядки AST у вибірці</small><b>{filtered.length}</b></div><div><small>Перші ізоляти після дедуплікації</small><b>{totalIsolates}</b></div><div><small>Мікроорганізми</small><b>{unique(visibleReports.flatMap(r=>r.rows.map(x=>x.species))).length}</b></div><div><small>Валідні результати S/I/R</small><b>{totalTested}</b></div></div>
     {blockers.length>0&&<div className="cum-warning"><AlertTriangle size={18}/><div><b>Звіт має обмеження якості / повноти даних</b><ul>{blockers.map((b,i)=><li key={i}>{b}</li>)}</ul></div></div>}
     <div className="cum-note"><b>{facility?(selectedFacility?.name||facility):'Тернопільська область · регіональний рівень'}</b> · {year==='all'?'Річні звіти не об’єднуються між собою':year} · S, I та R відображаються окремо. У знаменник входять лише валідні результати S/I/R. Для регіонального звіту перший ізолят визначається в межах закладу, пацієнта, виду та року. Результати різних стандартів інтерпретації не можна об’єднувати в одну річну таблицю.</div>
     {!visibleReports.length&&<section className="panel tablepanel"><div className="empty"><FileSpreadsheet size={20}/>Немає записів для обраних параметрів.</div></section>}
