@@ -10,21 +10,21 @@ type CellStats = { tested:number; s:number; i:number; r:number; duplicate:number
 type ReportRow = { species:string; total:number; cells:Record<string,CellStats> };
 type AnnualReport = { year:string; standard:string; rows:ReportRow[]; ambiguous:number; duplicate:number; excluded:number; agents:string[]; specimens:number };
 
-const norm=(v:string)=>String(v??'').toLocaleLowerCase('uk').replace(/[’'"_\\s-]/g,'').replace(/[^a-zа-яіїєґ0-9]/gi,'');
+const norm=(v:string)=>String(v??'').toLocaleLowerCase('uk').replace(/[’'"_\s-]/g,'').replace(/[^a-zа-яіїєґ0-9]/gi,'');
 const cell=(r:SheetRecord,...keys:string[])=>{
   for(const key of keys){const target=norm(key);const found=Object.entries(r).find(([k])=>norm(k)===target);if(found)return String(found[1]??'').trim();}
   return '';
 };
 const unique=(values:string[])=>Array.from(new Set(values.filter(Boolean)));
-const facilityKey=(v:string)=>String(v??'').replace(/\\D/g,'');
+const facilityKey=(v:string)=>String(v??'').replace(/\D/g,'');
 const dateValue=(v:string):Date|null=>{
   const raw=String(v||'').trim();
-  const uk=raw.match(/^(\\d{1,2})[.\\/-](\\d{1,2})[.\\/-](\\d{4})$/);
+  const uk=raw.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/);
   const d=uk?new Date(Number(uk[3]),Number(uk[2])-1,Number(uk[1])):new Date(raw);
   return Number.isNaN(d.getTime())?null:d;
 };
 const pct=(n:number,d:number)=>d?Math.round(n/d*100):0;
-const safeSheetName=(v:string)=>v.replace(/[\\\\/?*:[\\]]/g,' ').slice(0,31);
+const safeSheetName=(v:string)=>v.replace(/[\\/?*:[\]]/g,' ').slice(0,31);
 
 function makeAnnualReport(year:string, rows:SheetRecord[], facilityScoped:boolean):AnnualReport{
   const standards=unique(rows.map(r=>cell(r,'Interpretation_Standard')));
@@ -109,7 +109,7 @@ export function WhonetReports({rows,facilities}:Props){
   if(reports.some(r=>r.ambiguous))blockers.push('Є пацієнти з декількома різними першими зразками в одну дату; такі випадки виключені з розрахунку.');
   if(reports.some(r=>r.duplicate))blockers.push('Повторні результати для пари «ізолят–препарат» виключені з розрахунку.');
   const totalIsolates=reports.reduce((n,r)=>n+r.rows.reduce((a,x)=>a+x.total,0),0);
-  const totalTested=reports.reduce((n,r)=>n+r.rows.reduce((a,x)=>a+x.agents.reduce((b,k)=>b+x.cells[k].tested,0),0),0);
+  const totalTested=reports.reduce((n,r)=>n+r.rows.reduce((a,x)=>a+r.agents.reduce((b,k)=>b+x.cells[k].tested,0),0),0);
   const selectedFacility=facilities.find(f=>facilityKey(f.edrpou)===facilityKey(facility));
   const exportWorkbook=()=>{
     const wb=XLSX.utils.book_new();
@@ -134,7 +134,7 @@ export function WhonetReports({rows,facilities}:Props){
   const exportCsv=()=>{
     const report=visibleReports[0];if(!report)return;
     const data=report.rows.map(r=>{const out:Record<string,string|number>={'Мікроорганізм':r.species,'N ізолятів':r.total};for(const a of report.agents){const c=r.cells[a];out[a+' S %']=c.tested?pct(c.s,c.tested):'—';out[a+' I %']=c.tested?pct(c.i,c.tested):'—';out[a+' R %']=c.tested?pct(c.r,c.tested):'—';out[a+' n']=c.tested;}return out;});
-    const csv='\\uFEFF'+XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(data));
+    const csv='\uFEFF'+XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(data));
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
     const a=document.createElement('a');a.href=url;a.download='WHONET_style_'+report.year+'.csv';a.click();URL.revokeObjectURL(url);
   };
