@@ -29,7 +29,7 @@ const safeSheetName=(v:string)=>v.replace(/[\\/?*:[\]]/g,' ').slice(0,31);
 function makeAnnualReport(year:string, rows:SheetRecord[], facilityScoped:boolean):AnnualReport{
   const standards=unique(rows.map(r=>cell(r,'Interpretation_Standard')));
   const standard=standards.length===1?standards[0]:standards.length?standards.join(' / '):'Не зазначено';
-  const usable=standards.length===1?rows.filter(r=>cell(r,'Patient_ID')&&cell(r,'Sample_ID')&&cell(r,'Bacterial_Species')):[];
+  const usable=standards.length===1?rows.filter(r=>cell(r,'Interpretation_Standard')===standards[0]&&cell(r,'Patient_ID')&&cell(r,'Sample_ID')&&cell(r,'Bacterial_Species')):[];
   const groups=new Map<string,SheetRecord[]>();
   for(const r of usable){
     const key=(facilityScoped?'':facilityKey(cell(r,'Hospital_ID'))+'|')+cell(r,'Patient_ID')+'|'+cell(r,'Bacterial_Species');
